@@ -169,7 +169,12 @@ export function useWorkbench(moduleKey: () => string) {
       const target = targets[action]
       if (!target) return false
       const targetIndex = meta.value.statuses.indexOf(target)
-      return targetIndex > currentIndex || action.includes('退回') || action.includes('重查') || action.includes('更新')
+      return targetIndex > currentIndex
+        || action.includes('退回')
+        || action.includes('重查')
+        || action.includes('更新')
+        || action.includes('更正')
+        || action.includes('签发')
     })
   }
 
@@ -249,7 +254,9 @@ export function useWorkbench(moduleKey: () => string) {
   async function runAction(action: string, row: EntryRow) {
     errorMessage.value = ''
     try {
-      const result = await applyAction(meta.value.key, Number(row.id), action)
+      const result = await applyAction(meta.value.key, Number(row.id), action, {
+        operator: currentRole.value,
+      })
       if (!result.ok) throw new Error(result.message)
       await reload()
     } catch (error) {

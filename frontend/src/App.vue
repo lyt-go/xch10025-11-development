@@ -58,6 +58,7 @@ const navItems = [
   { label: "威胁评估", path: "/threat_assessment" },
   { label: "装备管理", path: "/equipment_mgmt" },
   { label: "公众宣教", path: "/public_education" },
+  { label: "宣教发布交接", path: "/education-handover" },
   { label: "合作项目", path: "/cooperation_project" },
   { label: "数据分析", path: "/data_analysis" },
   { label: "年度总结", path: "/annual_summary" },

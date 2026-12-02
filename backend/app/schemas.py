@@ -29,3 +29,6 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    # 交接/发布等流程需要明确办理人；values 携带动作所需的附加参数（如接手人、依据评估）。
+    operator: str | None = None
+    values: dict[str, Any] = Field(default_factory=dict)

@@ -98,8 +98,16 @@ class BaseModuleService:
                     errors.append(f"{field_name}「{value}」状态为「{current_status}」，需要状态为「{allowed}」")
         return errors
 
-    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
-        with store.edit(self.MODULE):
+    def run_action(
+        self,
+        entry_id: int,
+        action: str,
+        *,
+        operator: str = "",
+        extra: dict[str, Any] | None = None,
+        remark: str = "",
+    ) -> tuple[dict[str, Any] | None, str]:
+        with store.work(self.MODULE):
             return self._run_action(entry_id, action)
 
     def _run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:

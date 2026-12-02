@@ -104,6 +104,16 @@
       </tbody>
     </table></div>
 
+    <!-- 威胁评估：签发记录实际引用核对与复核登记 -->
+    <ThreatAdoptionsPanel v-if="meta.key === 'threat_assessment'" :role="currentRole" />
+
+    <!-- 公众宣教：发布交接台入口 -->
+    <div v-if="meta.key === 'public_education'" class="handover-entry">
+      <RouterLink class="btn primary handover-entry-btn" to="/education-handover" data-testid="goto-handover">
+        进入宣教发布交接台（交接 / 接手 / 回执 / 栏目交付核对）
+      </RouterLink>
+    </div>
+
     <!-- 登记表单 -->
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
@@ -153,6 +163,7 @@
 
 <script setup lang="ts">
 import { availableRoles, useWorkbench } from '@/composables/useWorkbench'
+import ThreatAdoptionsPanel from '@/components/ThreatAdoptionsPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const {
@@ -160,7 +171,7 @@ const {
   createValues, createWarnings, expandedRow, currentRole, canCreate, crossRefs,
   stats, statusSummary, getRowRefs, toggleRowRefs, getAvailableActions,
   isWarnAction, isActionDisabled, onFieldChange, resetFilters, exportRows,
-  openCreate, submitCreate, runAction,
+  openCreate, submitCreate, runAction, reload,
 } = useWorkbench(() => props.moduleKey)
 </script>
 
@@ -202,6 +213,7 @@ const {
 .status-badge.status-已引用, .status-badge.status-已签发, .status-badge.status-已发布 {
   background: #dcfce7; color: #166534;
 }
+.status-badge.status-发布中 { background: #dbeafe; color: #1e40af; }
 .status-badge.status-待登记, .status-badge.status-待部署, .status-badge.status-待调查,
 .status-badge.status-待普查, .status-badge.status-待救护, .status-badge.status-待采集,
 .status-badge.status-待填写, .status-badge.status-待整理, .status-badge.status-待评估,
@@ -249,4 +261,6 @@ const {
 .field-warn { color: #b45309; font-weight: normal; }
 .legend-item { margin-right: 12px; color: #94a3b8; font-size: 12px; }
 .legend-active { color: #1f2937; font-weight: 500; }
+.handover-entry { margin: 14px 0 4px; }
+.handover-entry-btn { display: inline-flex; align-items: center; text-decoration: none; min-height: 40px; }
 </style>

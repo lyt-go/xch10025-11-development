@@ -15,6 +15,8 @@ class Store:
         self.path = Path(os.environ.get("WORKBENCH_DB", "runtime/workbench.sqlite3"))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.active = ContextVar("workbench_transaction", default=None)
+        # 多集合事务：宣教发布交接等流程一次业务动作要同时写多个模块/台账。
+        self.work_active = ContextVar("workbench_work", default=None)
         with closing(self.connect()) as db, db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS modules (name TEXT PRIMARY KEY, records TEXT NOT NULL)"
@@ -45,6 +47,23 @@ class Store:
             finally:
                 self.active.reset(token)
 
+    @contextmanager
+    def work(self, *modules):
+        """一次事务装载并持久化多个集合；事务内 store.rows 直接返回受管列表。"""
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            loaded = {module: self.read(db, module) for module in modules}
+            token = self.work_active.set((db, loaded))
+            try:
+                yield loaded
+                for module, records in loaded.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records, ensure_ascii=False), module),
+                    )
+            finally:
+                self.work_active.reset(token)
+
     @staticmethod
     def read(db, module):
         row = db.execute(
@@ -56,6 +75,12 @@ class Store:
         return sorted(SEED_ROWS)
 
     def rows(self, module):
+        work = self.work_active.get()
+        if work:
+            db, loaded = work
+            if module in loaded:
+                return loaded[module]
+            return self.read(db, module)
         active = self.active.get()
         if active:
             db, current, records = active

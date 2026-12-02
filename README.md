@@ -69,6 +69,46 @@ npm run dev
 | 数据分析 | `data_analysis` | 分析记录 | 分析主题、数据来源、分析方法 |
 | 年度总结 | `annual_summary` | 总结报告 | 报告年份、覆盖物种、主要发现 |
 
+## 宣教发布交接（公众宣教发布闭环）
+
+`公众宣教` 新增「宣教发布交接」能力，补齐 **甲（原发布负责人）→ 对外宣教栏 → 工作台回执 → 乙（接手负责人）** 的发布链：
+
+- 资料登记时自动生成稳定的**原稿编号**（`JY2026{资料id:04d}`），并可显式指定**采用评估编号**（某份 `threat_assessment` 签发记录）。
+- 甲通过「送栏目发布」把正式稿送对外宣教栏，生成发布单（`publish_orders`）与依据快照；栏目侧用交付台账（`column_deliveries`）登记实际看到的原稿编号与受理结果，**收件与反馈分离**（可收下但暂不反馈）。
+- 甲发起交接（`publish_handovers`）给乙，交接即时生效：资料当前负责人变更为乙，甲不能再就同一稿件发起新发布。
+- 乙在「宣教发布交接台」（侧边栏入口 `/education-handover`）凭交接单发出，服务端依次校验：
+  1. 同一稿件尚无可用回执（**一次发布最多一份可用回执**，重复反馈/重复发出幂等阻断）；
+  2. 支撑评估仍为「已签发」的有效版本——评估被「申请更新」为`需更新`后，未发布稿件不得凭它发布；重新签发（版本号 +1）后可继续；
+  3. 对外宣教栏台账中不存在同一原稿的已收下交付——若甲的正式稿已被栏目收下且未反馈，乙不得同稿再次送出，阻断响应带回栏目交付详情与原稿编号。
+- 栏目反馈发布成功后生成唯一**发布交接回执**（`publish_receipts`），永久保留**实际办理人、依据签发记录 id/版本、发布内容快照**；交接续发的回执类型为「交接发布回执」，办理人是乙。
+- 威胁评估记录版本化（`version` + `events` + `corrections`）。威胁评估页新增「签发记录实际引用与复核」面板（`ThreatAdoptionsPanel.vue`）：可核对每份签发记录被哪些资料、哪个版本实际采用；评估员可关联资料并登记`需复核`/`可维持`。`受理更正`只把**采用该更正版本**的资料纳入复核（`assessment_citations` / `assessment_reviews`），同主题但引用另一报告的资料保持原状态。
+
+主要接口（均在 `/api/education` 下，威胁引用另有 `/api/threat_assessment/{id}/...` 别名）：
+
+| 方法与路径 | 作用 |
+| --- | --- |
+| `GET /api/education/board?role=姓名` | 交接台全量数据与当前角色可接手队列 |
+| `POST /api/education/handovers` | 发起交接 `{material_id, from_owner, to_owner, operator}` |
+| `POST /api/education/handovers/{id}/takeover` | 乙确认接手 |
+| `POST /api/education/handovers/{id}/send` | 乙凭交接发出（业务阻断返回 `ok:false` 与 `block.gate/reason`） |
+| `POST /api/education/materials/{id}/submit` | 甲送栏目发布 `{operator, basis_assessment_id}` |
+| `GET /api/education/materials/{id}/track` | 资料全链路追踪（发布单/交接/栏目交付/回执/引用/复核） |
+| `POST /api/education/column/intake` | 模拟栏目收件 `{material_id, accepted, accept_status, note}` |
+| `POST /api/education/column/deliveries/{id}/feedback` | 栏目反馈 `{result:"published"}`，生成唯一回执 |
+| `GET /api/education/column/deliveries` | 栏目交付详情（含实际原稿编号） |
+| `GET /api/education/threats/{aid}/adoptions` | 评估签发记录的实际引用与复核状态 |
+| `POST /api/education/threats/{aid}/reviews` | 登记 `{material_id, conclusion:"需复核|可维持"}` |
+| `POST /api/education/threats/{aid}/correction` | 评估受理更正，按版本限定复核范围 |
+
+通用动作接口同样支持新流程：`POST /api/public_education/{id}/actions` 的 `提交送栏`、`发起交接`（附加 `values.to_owner`），以及 `POST /api/threat_assessment/{id}/actions` 的 `受理更正`、`签发报告`（重新签发自动升版本）；动作体可带 `operator` 标明办理人。
+
+端到端场景核验脚本（启动后端后运行，覆盖题目全部流程与断言）：
+
+```bash
+cd backend && ./run.sh            # 另开终端
+python3 -I scripts/verify_education_handover.py   # 仓库根目录执行，仅用标准库
+```
+
 ## 约定
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。
